@@ -82,7 +82,22 @@
       letter-spacing: -0.045em !important;
       font-feature-settings: "kern";
     }
-    header h1 { font-size: clamp(38px, 5.4vw, 60px) !important; line-height: 1.08 !important; }
+    header h1 {
+      font-size: clamp(40px, 5.8vw, 66px) !important; line-height: 1.1 !important;
+      font-weight: 700 !important; color: #1c1b19 !important;
+      text-shadow:
+        0 1px 0 #e4e1da, 0 2px 0 #dcd8d0, 0 3px 0 #d3cfc6, 0 4px 0 #cac5bb,
+        0 5px 0 #c0bbb0, 0 6px 1px rgba(0,0,0,.10),
+        0 8px 6px rgba(20,20,19,.14), 0 16px 24px rgba(20,20,19,.12);
+      padding-bottom: 6px;
+    }
+    :root[data-theme="dark"] header h1 {
+      color: #f4f3ef !important;
+      text-shadow:
+        0 1px 0 #8f8c86, 0 2px 0 #7d7a74, 0 3px 0 #6b6863, 0 4px 0 #5a5853,
+        0 5px 0 #4a4844, 0 6px 1px rgba(0,0,0,.4),
+        0 10px 10px rgba(0,0,0,.45), 0 18px 28px rgba(0,0,0,.4);
+    }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
