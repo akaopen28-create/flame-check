@@ -513,6 +513,7 @@
         <span id="statusDot" class="w-2 h-2 rounded-full bg-[#2563EB] shrink-0"></span>
         <span id="statusText">예시 사진의 분석 결과예요. 내 사진을 올리고 ‘방염 분석하기’를 누르면 AI가 새로 분석해요.</span>
       </div>
+      <p class="mt-3 text-[12.5px] leading-relaxed text-[var(--mute)]">사진은 Google Gemini 무료 AI로 분석되며, 구글이 서비스 개선에 쓸 수 있어요. 사람 얼굴이나 개인정보가 보이는 사진은 올리지 마세요.</p>
     </div>
   </header>
 
@@ -538,7 +539,7 @@
           <div id="scanOverlay" class="scan-overlay">
             <div class="scan-line"></div>
             <div class="absolute bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#141413]/85 text-white text-xs font-semibold tracking-tight backdrop-blur-md">
-              AI 방염 대상 분석 중...
+              AI 방염 대상 분석 중…
             </div>
           </div>
 
@@ -1382,7 +1383,7 @@
           $('analyzeBtn').disabled = false;
           render();
           if (sampleFn) setStatus('사진이 올라갔어요. ‘방염 분석하기’ 버튼을 눌러 AI 분석을 시작해 보세요.', 'success');
-          else setStatus('사진이 올라갔어요. ‘방염 분석하기’를 누르면 Claude에서 AI 분석을 이어서 할 수 있어요.', 'success');
+
         } catch {
           setStatus('사진을 읽지 못했어요. 다른 이미지 파일로 다시 시도해 주세요.', 'error');
         }
@@ -1435,7 +1436,6 @@
 
       async function runAnalysis() {
         if (isAnalyzing || !uploadedBlob) return;
-        if (!sampleFn) { T('go_claude'); setStatus('Claude 버전이 새 창으로 열려요. 거기서 사진을 다시 올리고 분석하세요.', 'loading'); window.open(CLAUDE_URL, '_blank', 'noopener'); return; }
         isAnalyzing = true;
 
         $('analyzeBtn').disabled = true;
@@ -1456,7 +1456,7 @@
         } catch (e) {
           const code = e && e.code;
           T('analyze_fail', { code: String(code || 'error') });
-          setStatus(code === 'rate_limited' ? '요청이 많아요. 잠시 뒤 다시 눌러 주세요.' : code === 'bad_key' ? 'API 키가 올바르지 않아요. ‘AI 분석 설정’에서 다시 넣어 주세요.' : 'AI 분석에 실패했어요. 잠시 후 다시 시도해 주세요.', 'error');
+          setStatus(code === 'rate_limited' ? '오늘 무료 분석 한도에 닿았거나 요청이 몰렸어요. 1~2분 뒤, 또는 내일 다시 해 주세요.' : code === 'bad_key' ? 'API 키가 올바르지 않아요. ‘AI 분석 설정’에서 다시 넣어 주세요.' : 'AI 분석에 실패했어요. 잠시 후 다시 시도해 주세요.', 'error');
         } finally {
           isAnalyzing = false;
           $('scanOverlay').classList.remove('active');
@@ -1474,7 +1474,18 @@
       // ----------------------------------------------------------------------
       render();
 
-      const CLAUDE_URL = 'https://claude.ai/artifact/NWfJVZgxcdo4xL42wyypQf';
+      const WORKER_URL = 'https://flame-check.aka-open-28.workers.dev';
+      function blobToB64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); }); }
+      sampleFn = {
+        json: async (prompt, opts) => {
+          const image = await blobToB64(opts.images[0]);
+          const res = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image }) });
+          const j = await res.json().catch(() => ({}));
+          if (res.status === 429 || j.error === 'rate_limited') throw { code: 'rate_limited' };
+          if (!res.ok || j.error) throw { code: j.error || ('http_' + res.status) };
+          return j;
+        }
+      };
     })();
   </script>
 </body>
