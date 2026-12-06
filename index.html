@@ -96,6 +96,14 @@
     :root[data-theme="dark"] .vf-icon circle[fill="#F8F8F6"] { fill: #17181B; }
     :root[data-theme="dark"] .vf-icon { filter: drop-shadow(0 4px 0 #4a4844) drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
     @media (max-width: 520px) { .vf { padding: 14px 18px 16px 14px; gap: 10px; } .vf-c { width: 16px; height: 16px; } .vf-rec { right: 20px; } .vf-icon { width: 40px; } header h1 { font-size: 7.4vw !important; } }
+    @media (max-width: 640px) {
+      .crit thead { display: none; }
+      .crit tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; padding: 16px 18px; }
+      .crit td { padding: 0 !important; text-align: left !important; }
+      .crit td:nth-child(1) { order: 1; white-space: nowrap; }
+      .crit td:nth-child(3) { order: 2; white-space: nowrap; justify-self: end; }
+      .crit td:nth-child(2) { order: 3; grid-column: 1 / -1; white-space: normal; }
+    }
     header h1 {
       font-size: clamp(27px, 5.8vw, 66px) !important; line-height: 1.1 !important; white-space: nowrap;
       font-weight: 700 !important; color: #1c1b19 !important;
@@ -112,6 +120,7 @@
         0 5px 0 #4a4844, 0 6px 1px rgba(0,0,0,.4),
         0 10px 10px rgba(0,0,0,.45), 0 18px 28px rgba(0,0,0,.4);
     }
+    body { word-break: keep-all; overflow-wrap: anywhere; }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
@@ -653,7 +662,7 @@
       <!-- Responsive Editorial Table -->
       <div class="mt-6 surface-card rounded-[18px] overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full border-collapse text-left text-[14.5px]">
+          <table class="crit w-full border-collapse text-left text-[14.5px]">
             <thead>
               <tr class="bg-[var(--sub)] border-b border-[var(--border)] text-[12.5px] font-semibold text-[var(--mute)]">
                 <th class="py-3.5 px-5 w-36">구분</th>
