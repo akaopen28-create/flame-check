@@ -1326,10 +1326,10 @@
           let ho = '';
 
           for (const p of parts) {
-            const h = p.match(/[①②③]/) || p.match(/제(\d)항/);
+            const h = p.match(/[①②③]/) || p.match(/제?(\d)\s*항/);
             if (h) hang = { '①': '1', '②': '2', '③': '3' }[h[0]] || h[1];
 
-            const o = p.match(/[①②③](\d)/) || p.match(/제(\d)호/);
+            const o = p.match(/[①②③]\s*(\d)/) || p.match(/제?(\d)\s*호/);
             if (o) ho = o[1];
 
             const mok = p.match(/([가나다라마바](?:[·ㆍ][가나다라마바])*)목/);
@@ -1385,9 +1385,11 @@
             const anyMark = marks.some(Boolean);
             const markedTags = art.p.filter((_, i) => marks[i]).map((p) => p[2]);
             const isContext = (tag) => { if (!tag) return false; const base = tag.split(' ')[0]; return markedTags.some((mt) => mt !== tag && mt.startsWith(base) && mt.length > base.length); };
+            const kwHit = art.p.map(([lv, txt], i) => (marks[i] || !anyMark) && kws.some((k) => txt.includes(k)));
+            const narrow = kwHit.some(Boolean);
             const paras = art.p
               .map(([lv, txt, tag], i) => {
-                const isMarked = marks[i];
+                const isMarked = narrow ? kwHit[i] : marks[i];
                 const indentClass = lv === 2 ? 'pl-4' : lv === 3 ? 'pl-8' : '';
                 return `<p class="${indentClass} my-1"><span class="${isMarked ? 'ln' : ''}" style="display:block">${markText(txt, isMarked || !anyMark ? kws : [])}</span></p>`;
               })
