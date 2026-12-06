@@ -1314,7 +1314,7 @@
 
         if (/법제20조/.test(s) && !/시행령/.test(s)) keys.push('l20');
         if (/법제21조/.test(s) && !/시행령/.test(s)) keys.push('l21');
-        if (/제30조/.test(s)) keys.push('d30');
+        if (/제30조/.test(s)) { keys.push('d30'); highlights.add('k'); }
         if (/제32조/.test(s)) keys.push('d32');
 
         if (/제31조|①|②|③/.test(s) || keys.length === 0) {
@@ -1354,17 +1354,25 @@
         const articlesHtml = keys
           .map((k) => {
             const art = LAW_ARTICLES[k];
+            const marks = art.p.map(([lv, txt, tag]) => !!(tag && [...highlights].some((h) => tag.startsWith(h))));
+            const anyMark = marks.some(Boolean);
+            const markedTags = art.p.filter((_, i) => marks[i]).map((p) => p[2]);
+            const isContext = (tag) => { if (!tag) return false; const base = tag.split(' ')[0]; return markedTags.some((mt) => mt !== tag && mt.startsWith(base) && mt.length > base.length); };
             const paras = art.p
-              .map(([lv, txt, tag]) => {
-                const isMarked = tag && [...highlights].some((h) => tag.startsWith(h));
+              .map(([lv, txt, tag], i) => {
+                const isMarked = marks[i];
+                const show = !anyMark || isMarked || isContext(tag) || (lv === 1 && !tag);
                 const indentClass = lv === 2 ? 'pl-4' : lv === 3 ? 'pl-8' : '';
-                return `<p class="${indentClass} my-1">${isMarked ? '<mark>' : ''}${esc(txt)}${isMarked ? '</mark>' : ''}</p>`;
+                return `<p class="${indentClass} my-1${show ? '' : ' law-extra'}"${show ? '' : ' hidden'}>${isMarked ? '<mark>' : ''}${esc(txt)}${isMarked ? '</mark>' : ''}</p>`;
               })
               .join('');
+            const hiddenCount = anyMark ? marks.filter((m, i) => !m && !isContext(art.p[i][2])).length : 0;
+            const more = hiddenCount ? `<button type="button" class="law-more mt-2 text-[13px] font-semibold text-[#2563EB] hover:underline" onclick="this.parentNode.querySelectorAll('.law-extra').forEach(e=>e.hidden=!e.hidden);this.textContent=this.textContent.startsWith('조문 전체')?'해당 부분만 보기 ↑':'조문 전체 보기 ↓'">조문 전체 보기 ↓</button>` : '';
             return `
               <div class="law-article">
                 <h4 class="text-[14px] font-bold text-[var(--mute)] mb-2">${esc(art.src)} ${esc(art.t)}</h4>
                 ${paras}
+                ${more}
               </div>
             `;
           })
