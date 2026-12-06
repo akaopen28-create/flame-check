@@ -437,12 +437,13 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    .law-article mark {
-      background: color-mix(in srgb, var(--must) 14%, transparent);
-      color: inherit;
+    .law-article .ln { border-left: 3px solid color-mix(in srgb, var(--must) 55%, transparent); padding-left: 8px; margin-left: -11px; }
+    .law-article mark.kw {
+      background: color-mix(in srgb, var(--must) 22%, transparent);
+      color: var(--must);
+      font-weight: 700;
       border-radius: 4px;
-      padding: 1px 4px;
-      box-shadow: inset 2.5px 0 0 var(--must);
+      padding: 0 3px;
     }
 
     /* Spinner */
@@ -1197,6 +1198,7 @@
                           type="button"
                           class="lawbtn mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--mute)] hover:text-[var(--ink)] transition-colors cursor-pointer"
                           data-law="${esc(item.law)}"
+                          data-ctx="${esc(item.name + ' ' + (item.reason || ''))}"
                         >
                           <span>근거: ${esc(item.law)}</span>
                           <span class="text-[#2563EB] font-semibold">원문 →</span>
@@ -1262,7 +1264,7 @@
         const lawBtn = e.target.closest('.lawbtn');
         if (lawBtn) {
           e.stopPropagation();
-          openLawModal(lawBtn.dataset.law);
+          openLawModal(lawBtn.dataset.law, lawBtn.dataset.ctx || (lawBtn.closest('tr') && lawBtn.closest('tr').cells[1] ? lawBtn.closest('tr').cells[1].textContent : ''));
           T('law_open', { law_ref: String(lawBtn.dataset.law).slice(0, 40) });
           return;
         }
@@ -1347,7 +1349,32 @@
         return { keys: [...new Set(keys)], highlights };
       }
 
-      function openLawModal(lawStr) {
+      const KW = [
+        [['커튼'], ['커튼류', '흡음용 커튼', '방음용 커튼']], [['블라인드'], ['블라인드']], [['카펫', '러그'], ['카펫']],
+        [['벽지', '실크', '합지', '도배'], ['벽지류']], [['합판', '목재', '나무', '원목', '우드', '템바', '루버', '아트월'], ['합판', '목재']],
+        [['섬유판', 'MDF'], ['섬유판']], [['칸막이', '가벽', '파티션', '구획'], ['간이 칸막이', '공간을 구획']],
+        [['흡음'], ['흡음재', '흡음']], [['방음'], ['방음재', '방음']], [['패브릭', '섬유'], ['섬유류']], [['종이'], ['종이류']],
+        [['침구', '이불', '매트리스', '쿠션', '담요', '베개', '침대'], ['침구류']], [['소파'], ['소파']], [['의자'], ['의자']],
+        [['붙박이', '가구', '옷장', '수납', '선반', '수납장'], ['가구류']], [['옷장'], ['옷장']], [['책상'], ['사무용 책상']], [['식탁'], ['식탁']],
+        [['반자', '몰딩'], ['반자돌림대']], [['페인트', '도장', '마감', '석고'], ['내부 마감재료']], [['암막'], ['암막']], [['스크린'], ['스크린']],
+        [['숙박', '호스텔', '객실'], ['숙박시설']], [['방염성능', '성능기준'], ['방염성능기준']]
+      ];
+      function keywordsFor(ctx, lawStr) {
+        const t = String(ctx || '');
+        const out = new Set();
+        for (const [stems, terms] of KW) if (stems.some((st) => t.includes(st))) terms.forEach((x) => out.add(x));
+        if (/제30조/.test(lawStr)) out.add('숙박시설');
+        if (/③/.test(lawStr) || /제3항/.test(lawStr)) out.add('숙박시설');
+        return [...out].sort((a, b) => b.length - a.length);
+      }
+      function markText(txt, kws) {
+        let h = esc(txt);
+        if (!kws.length) return h;
+        const re = new RegExp('(' + kws.map((k) => esc(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+        return h.replace(re, '<mark class="kw">$1</mark>');
+      }
+      function openLawModal(lawStr, ctx) {
+        const kws = keywordsFor(ctx, lawStr);
         const { keys, highlights } = parseLawReference(lawStr);
         $('dialogTitle').textContent = lawStr;
 
@@ -1361,13 +1388,11 @@
             const paras = art.p
               .map(([lv, txt, tag], i) => {
                 const isMarked = marks[i];
-                const show = !anyMark || isMarked || isContext(tag) || (lv === 1 && !tag);
                 const indentClass = lv === 2 ? 'pl-4' : lv === 3 ? 'pl-8' : '';
-                return `<p class="${indentClass} my-1${show ? '' : ' law-extra'}"${show ? '' : ' hidden'}>${isMarked ? '<mark>' : ''}${esc(txt)}${isMarked ? '</mark>' : ''}</p>`;
+                return `<p class="${indentClass} my-1"><span class="${isMarked ? 'ln' : ''}" style="display:block">${markText(txt, isMarked || !anyMark ? kws : [])}</span></p>`;
               })
               .join('');
-            const hiddenCount = anyMark ? marks.filter((m, i) => !m && !isContext(art.p[i][2])).length : 0;
-            const more = hiddenCount ? `<button type="button" class="law-more mt-2 text-[13px] font-semibold text-[#2563EB] hover:underline" onclick="this.parentNode.querySelectorAll('.law-extra').forEach(e=>e.hidden=!e.hidden);this.textContent=this.textContent.startsWith('조문 전체')?'해당 부분만 보기 ↑':'조문 전체 보기 ↓'">조문 전체 보기 ↓</button>` : '';
+            const more = '';
             return `
               <div class="law-article">
                 <h4 class="text-[14px] font-bold text-[var(--mute)] mb-2">${esc(art.src)} ${esc(art.t)}</h4>
@@ -1394,7 +1419,7 @@
           dlg.setAttribute('open', '');
         }
 
-        const firstMark = dlg.querySelector('mark');
+        const firstMark = dlg.querySelector('mark.kw') || dlg.querySelector('.ln');
         if (firstMark) {
           setTimeout(() => firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
         } else {
