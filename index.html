@@ -1543,11 +1543,19 @@
 
       (async () => {
         try {
+          let owner = false;
+          try {
+            if (location.hash === '#sukbak-stats') { localStorage.setItem('fc_owner', '1'); history.replaceState(null, '', location.pathname + location.search); }
+            if (location.hash === '#stats-off') { localStorage.removeItem('fc_owner'); history.replaceState(null, '', location.pathname + location.search); }
+            owner = localStorage.getItem('fc_owner') === '1';
+          } catch (e) {}
           let path = '/stats';
-          try { const k = 'fc_hit_' + new Date().toDateString(); if (!sessionStorage.getItem(k)) { path = '/hit'; sessionStorage.setItem(k, '1'); } } catch (e) { path = '/hit'; }
+          if (!owner) {
+            try { const k = 'fc_hit_' + new Date().toDateString(); if (!sessionStorage.getItem(k)) { path = '/hit'; sessionStorage.setItem(k, '1'); } } catch (e) { path = '/hit'; }
+          }
           const r = await fetch('https://flame-check.aka-open-28.workers.dev' + path);
           const j = await r.json();
-          if (typeof j.total === 'number') {
+          if (owner && typeof j.total === 'number') {
             $('vToday').textContent = j.today.toLocaleString('ko-KR');
             $('vTotal').textContent = j.total.toLocaleString('ko-KR');
             $('visitChip').hidden = false;
